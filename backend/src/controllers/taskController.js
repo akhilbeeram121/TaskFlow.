@@ -1,81 +1,80 @@
 
-import { supabase } from "../config/supabase.js";
+let tasks = [
+    {
+        id: 1,
+        title: "Learn Node.js",
+        completed: false
+    },
+    {
+        id: 2,
+        title: "Learn Supabase",
+        completed: false
+    }
+];
 
 // GET all tasks
-export const getTasks = async (req, res) => {
-    const { data, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .order("created_at", { ascending: false });
-
-    if (error) {
-        return res.status(500).json({ message: error.message });
-    }
-
-    res.json(data);
+export const getTasks = (req, res) => {
+    res.json(tasks);
 };
 
 // GET single task
-export const getTaskById = async (req, res) => {
-    const { data, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .eq("id", req.params.id)
-        .maybeSingle();
+export const getTaskById = (req, res) => {
+    const task = tasks.find(
+        (t) => t.id === Number(req.params.id)
+    );
 
-    if (error) {
-        return res.status(500).json({ message: error.message });
+    if (!task) {
+        return res.status(404).json({
+            message: "Task not found"
+        });
     }
 
-    if (!data) {
-        return res.status(404).json({ message: "Task not found" });
-    }
-
-    res.json(data);
+    res.json(task);
 };
 
 // CREATE task
-export const createTask = async (req, res) => {
+export const createTask = (req, res) => {
     const { title } = req.body;
 
-    if (typeof title !== "string" || !title.trim()) {
+    if (!title || !title.trim()) {
         return res.status(400).json({
             message: "Task title is required"
         });
     }
 
-    const { data, error } = await supabase
-        .from("tasks")
-        .insert({ title: title.trim() })
-        .select()
-        .single();
+    const newTask = {
+        id: Date.now(),
+        title: title.trim(),
+        completed: false
+    };
 
-    if (error) {
-        return res.status(500).json({ message: error.message });
-    }
+    tasks.push(newTask);
 
-    res.status(201).json(data);
+    res.status(201).json(newTask);
 };
 
 // UPDATE task
-export const updateTask = async (req, res) => {
-    const { title, completed } = req.body;
+export const updateTask = (req, res) => {
+    const task = tasks.find(
+        (t) => t.id === Number(req.params.id)
+    );
 
-    if (title === undefined && completed === undefined) {
-        return res.status(400).json({
-            message: "Provide a field to update"
+    if (!task) {
+        return res.status(404).json({
+            message: "Task not found"
         });
     }
 
-    const updates = {};
+    const { title, completed } = req.body;
 
     if (title !== undefined) {
         if (typeof title !== "string" || !title.trim()) {
             return res.status(400).json({
-                message: "Valid title is required"
+                message: "Valid task title is required"
             });
         }
-        updates.title = title.trim();
+
+        task.title = title.trim();
     }
 
     if (completed !== undefined) {
@@ -84,43 +83,30 @@ export const updateTask = async (req, res) => {
                 message: "Completed must be a boolean"
             });
         }
-        updates.completed = completed;
+
+        task.completed = completed;
     }
 
-    const { data, error } = await supabase
-        .from("tasks")
-        .update(updates)
-        .eq("id", req.params.id)
-        .select()
-        .maybeSingle();
-
-    if (error) {
-        return res.status(500).json({ message: error.message });
-    }
-
-    if (!data) {
-        return res.status(404).json({ message: "Task not found" });
-    }
-
-    res.json(data);
+    res.json(task);
 };
 
 // DELETE task
-export const deleteTask = async (req, res) => {
-    const { data, error } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("id", req.params.id)
-        .select("id")
-        .maybeSingle();
+export const deleteTask = (req, res) => {
+    const taskExists = tasks.some(
+        (t) => t.id === Number(req.params.id)
+    );
 
-    if (error) {
-        return res.status(500).json({ message: error.message });
+    if (!taskExists) {
+        return res.status(404).json({
+            message: "Task not found"
+        });
     }
 
-    if (!data) {
-        return res.status(404).json({ message: "Task not found" });
-    }
+    tasks = tasks.filter(
+        (t) => t.id !== Number(req.params.id)
+    );
 
-    res.json({ message: "Task deleted successfully" });
+    res.json({
+        message: "Task deleted successfully"
+    });
 };
