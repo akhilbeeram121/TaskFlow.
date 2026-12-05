@@ -6,7 +6,7 @@ import taskRoutes from "./routes/taskRoutes.js";
 const app = express();
 
 const allowedOrigins = [
-    "http://localhost:5173",
+    "https://taskflow-frontend-nine-flame.vercel.app/",
     process.env.FRONTEND_URL
 ].filter(Boolean);
 
